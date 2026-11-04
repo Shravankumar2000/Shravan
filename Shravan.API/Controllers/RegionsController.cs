@@ -19,12 +19,27 @@ namespace Shravan.API.Controllers
         //GET  : https://localhost:7105/api/regions
 
         [HttpGet]
-        public IActionResult GetAll() 
+        public IActionResult GetAll()
         {
             var regions = dbContext.Regions.ToList();
             return Ok(regions);
         }
-       
+
+        // GET Single Region 
+        ////GET  : https://localhost:7105/api/regions/{id}
+        [HttpGet]
+        [Route("{id:guid}")]
+
+        public IActionResult GetById([FromRoute]Guid id) 
+        {
+            //var regions = dbContext.Regions.Find(id);
+            var regions = dbContext.Regions.FirstOrDefault(x => x.Id==id);
+            if (regions == null)
+            {
+                return NotFound();
+            }
+            return Ok(regions);
+        }
 
 
     }
