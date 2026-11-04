@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Shravan.API.Data;
 using Shravan.API.Models.Domain;
+using Shravan.API.Models.DTO;
 
 namespace Shravan.API.Controllers
 {
@@ -21,8 +22,23 @@ namespace Shravan.API.Controllers
         [HttpGet]
         public IActionResult GetAll()
         {
-            var regions = dbContext.Regions.ToList();
-            return Ok(regions);
+            //Get Data From DataBase - Domain Models
+            var regionsDomain = dbContext.Regions.ToList();
+
+            //Map Domain Models to DTOs
+            var regionsDTO = new List<RegionDto>();
+            foreach (var region in regionsDomain)
+            {
+                regionsDTO.Add(new RegionDto()
+                {
+                    Id = region.Id,
+                    Code = region.Code,
+                    Name = region.Name,
+                    RegionImageUrl = region.RegionImageUrl
+                });
+            }
+            //Return DTOs
+            return Ok(regionsDTO);
         }
 
         // GET Single Region 
@@ -33,13 +49,25 @@ namespace Shravan.API.Controllers
         public IActionResult GetById([FromRoute]Guid id) 
         {
             //var regions = dbContext.Regions.Find(id);
-            var regions = dbContext.Regions.FirstOrDefault(x => x.Id==id);
-            if (regions == null)
+            ////Get Region Domain model from database
+            var regionsDomain = dbContext.Regions.FirstOrDefault(x => x.Id==id);
+            if (regionsDomain == null)
             {
                 return NotFound();
             }
-            return Ok(regions);
-        }
+            
+            //Convert region domain model to DTO
+            var regionsDTO = new RegionDto()
+            {
+                Id = regionsDomain.Id,
+                Code = regionsDomain.Code,
+                Name = regionsDomain.Name,
+                RegionImageUrl = regionsDomain.RegionImageUrl
+            };
+            //Return DTO to client
+            return Ok(regionsDTO);
+
+         }
 
 
     }
