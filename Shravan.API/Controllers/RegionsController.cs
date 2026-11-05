@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Shravan.API.Data;
 using Shravan.API.Models.Domain;
 using Shravan.API.Models.DTO;
@@ -20,10 +21,10 @@ namespace Shravan.API.Controllers
         //GET  : https://localhost:7105/api/regions
 
         [HttpGet]
-        public IActionResult GetAll()
+        public async Task<IActionResult> GetAll()
         {
             //Get Data From DataBase - Domain Models
-            var regionsDomain = dbContext.Regions.ToList();
+            var regionsDomain = await dbContext.Regions.ToListAsync();
 
             //Map Domain Models to DTOs
             var regionsDTO = new List<RegionDto>();
@@ -46,11 +47,11 @@ namespace Shravan.API.Controllers
         [HttpGet]
         [Route("{id:guid}")]
 
-        public IActionResult GetById([FromRoute] Guid id)
+        public async Task<IActionResult>  GetById([FromRoute] Guid id)
         {
             //var regions = dbContext.Regions.Find(id);
             //Get Region Domain model from database
-            var regionsDomain = dbContext.Regions.FirstOrDefault(x => x.Id == id);
+            var regionsDomain = await dbContext.Regions.FirstOrDefaultAsync(x => x.Id == id);
             if (regionsDomain == null)
             {
                 return NotFound();
@@ -72,7 +73,7 @@ namespace Shravan.API.Controllers
         //Post to Create New Region
         //POST  : https://localhost:7105/api/regions
         [HttpPost]
-        public IActionResult Create([FromBody] AddRegionRequestDto addRegionRequestDto)
+        public async Task<IActionResult> Create([FromBody] AddRegionRequestDto addRegionRequestDto)
         {
             //Map DTO to Domain Model
             var regionDomainModel = new Region()
@@ -83,8 +84,8 @@ namespace Shravan.API.Controllers
             };
             //use domain model to create region in database
 
-            dbContext.Regions.Add(regionDomainModel);
-            dbContext.SaveChanges();
+            await dbContext.Regions.AddAsync(regionDomainModel);
+            await dbContext.SaveChangesAsync();
 
             //Map domain model back to DTO
             var regionDto = new RegionDto()
@@ -102,10 +103,10 @@ namespace Shravan.API.Controllers
 
         [HttpPut]
         [Route("{id:guid}")]
-        public IActionResult Update([FromRoute] Guid id, UpdateRegionRequestDto updateRegionRequestDto)
+        public async Task<IActionResult> Update([FromRoute] Guid id, UpdateRegionRequestDto updateRegionRequestDto)
         {
             //Check if region exists
-            var regionDomainModel = dbContext.Regions.FirstOrDefault(x => x.Id == id);
+            var regionDomainModel = await dbContext.Regions.FirstOrDefaultAsync(x => x.Id == id);
             if (regionDomainModel == null)
             {
                 return NotFound();
@@ -117,7 +118,7 @@ namespace Shravan.API.Controllers
             regionDomainModel.RegionImageUrl = updateRegionRequestDto.RegionImageUrl;
 
             //Save changes to database
-            dbContext.SaveChanges();
+            await dbContext.SaveChangesAsync();
 
             //Map domain model back to DTO
             var regionDto = new RegionDto()
@@ -129,14 +130,15 @@ namespace Shravan.API.Controllers
             };
             return Ok(regionDto);
         }
+
         //Delete Region
         //DELETE : https://localhost:7105/api/regions/{id}
         [HttpDelete]
         [Route("{id:guid}")]
-        public IActionResult Delete([FromRoute] Guid id) 
+        public async Task<IActionResult> Delete([FromRoute] Guid id) 
         {
             //Check if region exists
-            var regionDomainModel = dbContext.Regions.FirstOrDefault(x => x.Id == id); 
+            var regionDomainModel = await dbContext.Regions.FirstOrDefaultAsync(x => x.Id == id); 
             if (regionDomainModel == null)
             {
                 return NotFound();
@@ -145,7 +147,7 @@ namespace Shravan.API.Controllers
             dbContext.Regions.Remove(regionDomainModel);
 
             //Save changes to database
-            dbContext.SaveChanges();
+            await dbContext.SaveChangesAsync();
 
             //Map domain model back to DTO
             var regionDto = new RegionDto()
