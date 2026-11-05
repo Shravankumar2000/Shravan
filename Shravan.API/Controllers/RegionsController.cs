@@ -46,16 +46,16 @@ namespace Shravan.API.Controllers
         [HttpGet]
         [Route("{id:guid}")]
 
-        public IActionResult GetById([FromRoute]Guid id) 
+        public IActionResult GetById([FromRoute] Guid id)
         {
             //var regions = dbContext.Regions.Find(id);
             //Get Region Domain model from database
-            var regionsDomain = dbContext.Regions.FirstOrDefault(x => x.Id==id);
+            var regionsDomain = dbContext.Regions.FirstOrDefault(x => x.Id == id);
             if (regionsDomain == null)
             {
                 return NotFound();
             }
-            
+
             //Convert region domain model to DTO
             var regionsDTO = new RegionDto()
             {
@@ -94,9 +94,67 @@ namespace Shravan.API.Controllers
                 Name = regionDomainModel.Name,
                 RegionImageUrl = regionDomainModel.RegionImageUrl
             };
-            return CreatedAtAction(nameof(GetById),new { id = regionDto.Id}, regionDto);
+            return CreatedAtAction(nameof(GetById), new { id = regionDto.Id }, regionDto);
         }
 
+        //update region
+        //PUT  : https://localhost:7105/api/regions/{id}
 
-    } 
+        [HttpPut]
+        [Route("{id:guid}")]
+        public IActionResult Update([FromRoute] Guid id, UpdateRegionRequestDto updateRegionRequestDto)
+        {
+            //Check if region exists
+            var regionDomainModel = dbContext.Regions.FirstOrDefault(x => x.Id == id);
+            if (regionDomainModel == null)
+            {
+                return NotFound();
+            }
+
+            //Map DTO to Domain Model
+            regionDomainModel.Code = updateRegionRequestDto.Code;
+            regionDomainModel.Name = updateRegionRequestDto.Name;
+            regionDomainModel.RegionImageUrl = updateRegionRequestDto.RegionImageUrl;
+
+            //Save changes to database
+            dbContext.SaveChanges();
+
+            //Map domain model back to DTO
+            var regionDto = new RegionDto()
+            {
+                Id = regionDomainModel.Id,
+                Code = regionDomainModel.Code,
+                Name = regionDomainModel.Name,
+                RegionImageUrl = regionDomainModel.RegionImageUrl
+            };
+            return Ok(regionDto);
+        }
+        //Delete Region
+        //DELETE : https://localhost:7105/api/regions/{id}
+        [HttpDelete]
+        [Route("{id:guid}")]
+        public IActionResult Delete([FromRoute] Guid id) 
+        {
+            //Check if region exists
+            var regionDomainModel = dbContext.Regions.FirstOrDefault(x => x.Id == id); 
+            if (regionDomainModel == null)
+            {
+                return NotFound();
+            }
+            // Delete region from database
+            dbContext.Regions.Remove(regionDomainModel);
+
+            //Save changes to database
+            dbContext.SaveChanges();
+
+            //Map domain model back to DTO
+            var regionDto = new RegionDto()
+            {
+                Id = regionDomainModel.Id,
+                Code = regionDomainModel.Code,
+                Name = regionDomainModel.Name,
+                RegionImageUrl = regionDomainModel.RegionImageUrl
+            }; return Ok(regionDto);
+        }
+    }
 }
