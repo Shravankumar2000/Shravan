@@ -1,4 +1,5 @@
-﻿using Shravan.API.Data;
+﻿using Microsoft.EntityFrameworkCore;
+using Shravan.API.Data;
 using Shravan.API.Models.Domain;
 
 namespace Shravan.API.Repositories
@@ -16,6 +17,12 @@ namespace Shravan.API.Repositories
             await dbContext.AddAsync(walk);
             await dbContext.SaveChangesAsync();
             return walk;
+        }
+
+        public async Task<List<Walk>> GetAllAsync()
+        {
+           return await dbContext.Walks.Include("Difficulty").Include("Region").ToListAsync();
+
         }
     }
 }

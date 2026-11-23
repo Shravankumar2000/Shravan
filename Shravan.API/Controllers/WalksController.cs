@@ -34,5 +34,20 @@ namespace Shravan.API.Controllers
             //Map Domain to DTO
             return Ok(mapper.Map<WalkDto>(WalkDomainModel));
         }
+
+        [HttpGet]
+
+
+        //GET Walks
+        //GET: /api/walks
+        public async Task<IActionResult> GetAllAsync() 
+        {
+            var walksDomainModel = await walkRepository.GetAllAsync();
+
+            //map domian model to dto
+            return Ok(mapper.Map<List<WalkDto>>(walksDomainModel));
+        }
+
+
     }
 }
