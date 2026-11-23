@@ -12,7 +12,7 @@ using Shravan.API.Data;
 namespace Shravan.API.Migrations
 {
     [DbContext(typeof(NZWalksDbContext))]
-    [Migration("20261104091402_Initial Migration")]
+    [Migration("20261123125712_InitialMigration")]
     partial class InitialMigration
     {
         /// <inheritdoc />
@@ -38,6 +38,23 @@ namespace Shravan.API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Difficulties");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("a2aa9a33-9cb3-440e-8492-0ff4506f10fb"),
+                            Name = " Easy"
+                        },
+                        new
+                        {
+                            Id = new Guid("0c4ce227-e145-4628-b642-e530bc048583"),
+                            Name = "Medium"
+                        },
+                        new
+                        {
+                            Id = new Guid("014eca0b-3ef9-4794-8c9e-d0f8f6eb394b"),
+                            Name = "Hard"
+                        });
                 });
 
             modelBuilder.Entity("Shravan.API.Models.Domain.Region", b =>
@@ -60,15 +77,55 @@ namespace Shravan.API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Regions");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("14ab4594-e459-400e-92d2-1dc809154021"),
+                            Code = "AKL",
+                            Name = "Auckland",
+                            RegionImageUrl = "https://upload.wikimedia.org/wikipedia/commons/c/c9/Auckland_skyline_-_May_2024_%282%29.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original"
+                        },
+                        new
+                        {
+                            Id = new Guid("b0b61450-37dc-473e-9b8d-0591e6077149"),
+                            Code = "NTl",
+                            Name = "Northland"
+                        },
+                        new
+                        {
+                            Id = new Guid("353be70a-dc76-4524-9b7a-3c78fa2d7a14"),
+                            Code = "BOP",
+                            Name = "Bay Of Plenty",
+                            RegionImageUrl = "https://upload.wikimedia.org/wikipedia/commons/c/c9/Auckland_skyline_-_May_2024_%282%29.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original"
+                        },
+                        new
+                        {
+                            Id = new Guid("de6d62b1-04f9-46f8-950b-20c8e2ae72d0"),
+                            Code = "WGN",
+                            Name = "Wellington",
+                            RegionImageUrl = "https://upload.wikimedia.org/wikipedia/commons/c/c9/Auckland_skyline_-_May_2024_%282%29.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original"
+                        },
+                        new
+                        {
+                            Id = new Guid("b4d40471-03d9-41cf-a802-e7e02bc4c7b3"),
+                            Code = "NSN",
+                            Name = "Nelson",
+                            RegionImageUrl = "https://upload.wikimedia.org/wikipedia/commons/c/c9/Auckland_skyline_-_May_2024_%282%29.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original"
+                        },
+                        new
+                        {
+                            Id = new Guid("018fe31e-98a7-420b-827f-358bef73c7c4"),
+                            Code = "STL",
+                            Name = "Southland"
+                        });
                 });
 
             modelBuilder.Entity("Shravan.API.Models.Domain.Walk", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .IsRequired()
