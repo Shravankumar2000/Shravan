@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using AutoMapper;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Shravan.API.Data;
@@ -14,11 +15,13 @@ namespace Shravan.API.Controllers
     {
         private readonly NZWalksDbContext dbContext;
         private readonly IRegionRepository regionRepository;
+        private readonly IMapper mapper;
 
-        public RegionsController(NZWalksDbContext dbContext , IRegionRepository regionRepository)
+        public RegionsController(NZWalksDbContext dbContext , IRegionRepository regionRepository, IMapper mapper)
         {
             this.dbContext = dbContext;
-            this.regionRepository = regionRepository;    
+            this.regionRepository = regionRepository;
+            this.mapper = mapper;
         }
         //GET all regions
         //GET  : https://localhost:7105/api/regions
@@ -30,19 +33,21 @@ namespace Shravan.API.Controllers
             var regionsDomain = await regionRepository.GetAllAsync();
 
             //Map Domain Models to DTOs
-            var regionsDTO = new List<RegionDto>();
-            foreach (var region in regionsDomain)
-            {
-                regionsDTO.Add(new RegionDto()
-                {
-                    Id = region.Id,
-                    Code = region.Code,
-                    Name = region.Name,
-                    RegionImageUrl = region.RegionImageUrl
-                });
-            }
-            //Return DTOs
-            return Ok(regionsDTO);
+
+            /* var regionsDTO = new List<RegionDto>();
+             foreach (var region in regionsDomain)
+             {
+                 regionsDTO.Add(new RegionDto()
+                 {
+                     Id = region.Id,
+                     Code = region.Code,
+                     Name = region.Name,
+                     RegionImageUrl = region.RegionImageUrl
+                 });
+             } */
+
+            //Return DTOs Using AutoMapper to map Domain Models to DTOs
+            return Ok(mapper.Map<List<RegionDto>>(regionsDomain));
         }
 
         // GET Single Region 
@@ -60,7 +65,7 @@ namespace Shravan.API.Controllers
                 return NotFound();
             }
 
-            //Convert region domain model to DTO
+           /* //Convert region domain model to DTO
             var regionsDTO = new RegionDto()
             {
                 Id = regionsDomain.Id,
@@ -68,8 +73,10 @@ namespace Shravan.API.Controllers
                 Name = regionsDomain.Name,
                 RegionImageUrl = regionsDomain.RegionImageUrl
             };
-            //Return DTO to client
-            return Ok(regionsDTO);
+           */
+            
+            //Return DTO to client  Using AutoMapper to map Domain Models to DTOs
+            return Ok(mapper.Map<RegionDto>(regionsDomain));
 
         }
 
@@ -79,24 +86,26 @@ namespace Shravan.API.Controllers
         public async Task<IActionResult> Create([FromBody] AddRegionRequestDto addRegionRequestDto)
         {
             //Map DTO to Domain Model
-            var regionDomainModel = new Region()
+           /* var regionDomainModel = new Region()
             {
                 Code = addRegionRequestDto.Code,
                 Name = addRegionRequestDto.Name,
                 RegionImageUrl = addRegionRequestDto.RegionImageUrl
-            };
+            }; */
+            var regionDomainModel = mapper.Map<Region>(addRegionRequestDto);
             //use domain model to create region in database
 
             regionDomainModel = await regionRepository.CreateAsync(regionDomainModel);
 
             //Map domain model back to DTO
-            var regionDto = new RegionDto()
-            {
-                Id = regionDomainModel.Id,
-                Code = regionDomainModel.Code,
-                Name = regionDomainModel.Name,
-                RegionImageUrl = regionDomainModel.RegionImageUrl
-            };
+            /* var regionDto = new RegionDto()
+             {
+                 Id = regionDomainModel.Id,
+                 Code = regionDomainModel.Code,
+                 Name = regionDomainModel.Name,
+                 RegionImageUrl = regionDomainModel.RegionImageUrl
+             }; */
+            var regionDto = mapper.Map<RegionDto>(regionDomainModel);
             return CreatedAtAction(nameof(GetById), new { id = regionDto.Id }, regionDto);
         }
 
@@ -108,12 +117,15 @@ namespace Shravan.API.Controllers
         public async Task<IActionResult> Update([FromRoute] Guid id, UpdateRegionRequestDto updateRegionRequestDto)
         {
             //Map DTO to Domain Model
+            /*
             var regionDomainModel = new Region()
             {
                 Code = updateRegionRequestDto.Code,
                 Name = updateRegionRequestDto.Name,
                 RegionImageUrl = updateRegionRequestDto.RegionImageUrl
             };
+            */
+            var regionDomainModel = mapper.Map<Region>(updateRegionRequestDto);
             //Check if region exists
             var existingRegion = await regionRepository.UpdateAsync(id, regionDomainModel);
             if (existingRegion == null)
@@ -122,14 +134,16 @@ namespace Shravan.API.Controllers
             }
 
             //Map domain model back to DTO
+            /*
             var regionDto = new RegionDto()
             {
                 Id = regionDomainModel.Id,
                 Code = regionDomainModel.Code,
                 Name = regionDomainModel.Name,
                 RegionImageUrl = regionDomainModel.RegionImageUrl
-            };
-            return Ok(regionDto);
+            }; 
+             */
+            return Ok(mapper.Map<RegionDto>(regionDomainModel));
         }
 
         //Delete Region
@@ -147,13 +161,17 @@ namespace Shravan.API.Controllers
 
             //return deleted region back to client
             //Map domain model back to DTO
+            /*
             var regionDto = new RegionDto()
             {
                 Id = regionDomainModel.Id,
                 Code = regionDomainModel.Code,
                 Name = regionDomainModel.Name,
                 RegionImageUrl = regionDomainModel.RegionImageUrl
-            }; return Ok(regionDto);
+            };
+            */
+            return Ok(mapper.Map<RegionDto>(regionDomainModel));
+
         }
     }
 }
