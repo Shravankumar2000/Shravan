@@ -49,5 +49,62 @@ namespace Shravan.API.Controllers
         }
 
 
+        //GET Walk by ID
+        //GET: /api/walks/{id}
+
+        [HttpGet]
+        [Route("{id:guid}")]
+        public async Task<IActionResult> GetByIdAsync([FromRoute] Guid id)
+        {
+            var walksDomainModel = await walkRepository.GetByIdAsync(id);
+
+            if (walksDomainModel == null) 
+            {
+                return NotFound();
+            }
+
+            //mapping domain model to dto
+            return Ok(mapper.Map<WalkDto>(walksDomainModel));
+
+        }
+
+        //update walk by id 
+        //PUT: /api/walks/{id}
+
+        [HttpPut]
+        [Route("{id:guid}")]
+        public async Task<IActionResult> UpdateAsync([FromRoute] Guid id, UpdateWalkRequestDto updateWalkRequestDto ) 
+        {
+            //Map DTO to domian model
+            var walksDomainModel = mapper.Map<Walk>(updateWalkRequestDto);
+
+            await walkRepository.UpdateAsync(id, walksDomainModel);
+
+            if (walksDomainModel == null)
+            {  
+                return NotFound(); 
+            }
+            //map domian to dto
+            return Ok(mapper.Map<WalkDto>(walksDomainModel));
+        }
+
+
+        //Delete a walk by id
+        //DELETE : /api/walks/{id}
+
+        [HttpDelete]
+        [Route("{id:guid}")]
+        public async Task<IActionResult> DeleteAsync([FromRoute] Guid id) 
+        {
+           var deletedWalkDomainModel =  await walkRepository.DeleteAsync(id);
+
+            if (deletedWalkDomainModel == null) 
+            {
+                return NotFound();
+            }
+
+            //map domain to dto
+            return Ok(mapper.Map<WalkDto>(deletedWalkDomainModel));
+        }
     }
 }
