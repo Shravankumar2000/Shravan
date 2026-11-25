@@ -29,7 +29,7 @@ namespace Shravan.API.Data
                     NormalizedName = "Reader".ToUpper()
                 },
                 new IdentityRole
-                {
+        {
                     Id = writeRoleId,
                     ConcurrencyStamp = writeRoleId,
                     Name = "Writer",
