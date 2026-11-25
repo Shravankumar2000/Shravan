@@ -13,7 +13,7 @@ namespace Shravan.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
+    
     public class RegionsController : ControllerBase
     {
         private readonly NZWalksDbContext dbContext;
@@ -30,6 +30,7 @@ namespace Shravan.API.Controllers
         //GET  : https://localhost:7105/api/regions
 
         [HttpGet]
+        [Authorize(Roles = "Reader")]
         public async Task<IActionResult> GetAll()
         {
             //Get Data From DataBase - Domain Models
@@ -57,6 +58,7 @@ namespace Shravan.API.Controllers
         ////GET  : https://localhost:7105/api/regions/{id}
         [HttpGet]
         [Route("{id:guid}")]
+        [Authorize(Roles = "Reader")]
 
         public async Task<IActionResult>  GetById([FromRoute] Guid id)
         {
@@ -87,6 +89,7 @@ namespace Shravan.API.Controllers
         //POST  : https://localhost:7105/api/regions
         [HttpPost]
         [ValidateModel]
+        [Authorize(Roles = "Writer")]
         public async Task<IActionResult> Create([FromBody] AddRegionRequestDto addRegionRequestDto)
         {
          //   if (ModelState.IsValid) 
@@ -128,6 +131,7 @@ namespace Shravan.API.Controllers
         [HttpPut]
         [Route("{id:guid}")]
         [ValidateModel]
+        [Authorize(Roles = "Writer")]
         public async Task<IActionResult> Update([FromRoute] Guid id, UpdateRegionRequestDto updateRegionRequestDto)
         {
             
@@ -167,6 +171,7 @@ namespace Shravan.API.Controllers
         //DELETE : https://localhost:7105/api/regions/{id}
         [HttpDelete]
         [Route("{id:guid}")]
+        [Authorize(Roles = "Writer")]
         public async Task<IActionResult> Delete([FromRoute] Guid id) 
         {
             //Check if region exists

@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Shravan.API.CustomActionFilters;
@@ -11,6 +12,7 @@ namespace Shravan.API.Controllers
     // /api/walks
     [Route("api/[controller]")]
     [ApiController]
+    
     public class WalksController : ControllerBase
     {
         private readonly IMapper mapper;
