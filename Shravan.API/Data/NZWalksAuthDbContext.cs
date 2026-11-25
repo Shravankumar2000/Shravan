@@ -1,0 +1,16 @@
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace Shravan.API.Data
+{
+    public class NZWalksAuthDbContext : IdentityDbContext
+    {
+        public NZWalksAuthDbContext(DbContextOptions <NZWalksAuthDbContext>options) : base(options)
+        {
+        }
+
+        protected NZWalksAuthDbContext()
+        {
+        }
+    }
+}
