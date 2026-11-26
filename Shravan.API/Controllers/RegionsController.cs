@@ -8,6 +8,7 @@ using Shravan.API.Data;
 using Shravan.API.Models.Domain;
 using Shravan.API.Models.DTO;
 using Shravan.API.Repositories;
+using System.Text.Json;
 
 namespace Shravan.API.Controllers
 {
@@ -19,12 +20,14 @@ namespace Shravan.API.Controllers
         private readonly NZWalksDbContext dbContext;
         private readonly IRegionRepository regionRepository;
         private readonly IMapper mapper;
+        private readonly ILogger<RegionsController> logger;
 
-        public RegionsController(NZWalksDbContext dbContext , IRegionRepository regionRepository, IMapper mapper)
+        public RegionsController(NZWalksDbContext dbContext , IRegionRepository regionRepository, IMapper mapper, ILogger<RegionsController> logger)
         {
             this.dbContext = dbContext;
             this.regionRepository = regionRepository;
             this.mapper = mapper;
+            this.logger = logger;
         }
         //GET all regions
         //GET  : https://localhost:7105/api/regions
@@ -33,25 +36,48 @@ namespace Shravan.API.Controllers
         [Authorize(Roles = "Reader")]
         public async Task<IActionResult> GetAll()
         {
-            //Get Data From DataBase - Domain Models
-            var regionsDomain = await regionRepository.GetAllAsync();
 
-            //Map Domain Models to DTOs
+            try
+            {
+                logger.LogInformation("GetAllRegions Action Method was called");
 
-            /* var regionsDTO = new List<RegionDto>();
-             foreach (var region in regionsDomain)
-             {
-                 regionsDTO.Add(new RegionDto()
+                //Get Data From DataBase - Domain Models
+                var regionsDomain = await regionRepository.GetAllAsync();
+
+                //Map Domain Models to DTOs
+
+                /* var regionsDTO = new List<RegionDto>();
+                 foreach (var region in regionsDomain)
                  {
-                     Id = region.Id,
-                     Code = region.Code,
-                     Name = region.Name,
-                     RegionImageUrl = region.RegionImageUrl
-                 });
-             } */
+                     regionsDTO.Add(new RegionDto()
+                     {
+                         Id = region.Id,
+                         Code = region.Code,
+                         Name = region.Name,
+                         RegionImageUrl = region.RegionImageUrl
+                     });
+                 } */
 
-            //Return DTOs Using AutoMapper to map Domain Models to DTOs
-            return Ok(mapper.Map<List<RegionDto>>(regionsDomain));
+                //Return DTOs Using AutoMapper to map Domain Models to DTOs
+
+                logger.LogInformation("Finished GetAllRegions request with data: {RegionsData}", JsonSerializer.Serialize(regionsDomain));
+
+                return Ok(mapper.Map<List<RegionDto>>(regionsDomain));
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "An error occurred while executing GetAllRegions: {ErrorMessage}", ex.Message);
+                throw;
+            }
+
+
+            // logger.LogInformation("GetAll Action Method was called");
+
+            // logger.LogWarning("GetAll Action Method might take a long time to execute");
+
+
+
+
         }
 
         // GET Single Region 
