@@ -5,6 +5,8 @@ VisualStudioVersion = 17.14.36616.10
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Shravan.API", "Shravan.API\Shravan.API.csproj", "{8D0F4F14-FC89-4490-AB9E-FAEED0D95F58}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ShravanAPI.UI", "ShravanAPI.UI\ShravanAPI.UI.csproj", "{3B51D43E-DD9F-407D-ADEA-15599E2FDA78}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -15,6 +17,10 @@ Global
 		{8D0F4F14-FC89-4490-AB9E-FAEED0D95F58}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8D0F4F14-FC89-4490-AB9E-FAEED0D95F58}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{8D0F4F14-FC89-4490-AB9E-FAEED0D95F58}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3B51D43E-DD9F-407D-ADEA-15599E2FDA78}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3B51D43E-DD9F-407D-ADEA-15599E2FDA78}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3B51D43E-DD9F-407D-ADEA-15599E2FDA78}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3B51D43E-DD9F-407D-ADEA-15599E2FDA78}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
