@@ -1,5 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using ShravanAPI.UI.Models;
 using ShravanAPI.UI.Models.DTO;
+using System.Text;
+using System.Text.Json;
 
 namespace ShravanAPI.UI.Controllers
 {
@@ -24,8 +27,6 @@ namespace ShravanAPI.UI.Controllers
 
                 response.AddRange( await httpResponseMessage.Content.ReadFromJsonAsync<IEnumerable<RegionDto>>());
 
-                
-
             }
 
             catch (Exception ex)
@@ -35,8 +36,40 @@ namespace ShravanAPI.UI.Controllers
 
             return View(response);
 
+        }
 
 
+        [HttpGet]
+
+        public IActionResult Add()
+        {
+            return View();
+        }
+
+
+        [HttpPost]
+        public async Task<IActionResult> Add(AddRegionViewModel model)
+        {
+            var client = httpClientFactory.CreateClient();
+
+            var httpRequestMessage = new HttpRequestMessage()
+            {
+                Method = HttpMethod.Post,
+                RequestUri = new Uri("https://localhost:7105/api/regions"),
+                Content = new StringContent(JsonSerializer.Serialize(model), Encoding.UTF8, "application/json")
+            };
+
+            var httpResponseMessage = await client.SendAsync(httpRequestMessage);
+            httpResponseMessage.EnsureSuccessStatusCode();
+
+            var respose = await httpResponseMessage.Content.ReadFromJsonAsync<RegionDto>();
+
+            if (respose is not null)
+            {
+                return RedirectToAction("Index", "Regions");
+            }
+
+            return View();
         }
     }
 }
