@@ -53,9 +53,16 @@ namespace Shravan.API.Controllers
         //GET Walks
         //GET: /api/walks?filterOn=Name&filterQuery=Track=TrackingSortBy=Name&Isascending=True&pageNumber=1&pageSize=10
         public async Task<IActionResult> GetAllAsync([FromQuery] string? filterOn, string? filterQuery,
-            [FromQuery] string? sortBy, [FromQuery] bool? isAscending, [FromQuery] int pageNumber=1 , [FromQuery] int pageSie=1000) 
+            [FromQuery] string? sortBy, [FromQuery] bool? isAscending,
+            [FromQuery] int pageNumber=1 , [FromQuery] int pageSie=1000) 
+
         {
-            var walksDomainModel = await walkRepository.GetAllAsync(filterOn, filterQuery, sortBy ,  isAscending ?? true, pageNumber, pageSie);
+            var walksDomainModel = await walkRepository.GetAllAsync(filterOn, filterQuery, sortBy , 
+                isAscending ?? true, pageNumber, pageSie);
+
+            //craete an exception
+
+           // throw new Exception("This is a demo test global exception ");    
 
             //map domian model to dto
             return Ok(mapper.Map<List<WalkDto>>(walksDomainModel));

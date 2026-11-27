@@ -15,7 +15,7 @@ namespace Shravan.API.Models.Domain
 
         public string FileExtension { get; set; }
 
-        public string FileSize { get; set; }
+        public long FileSize { get; set; }
 
         public string FilePath { get; set; }
     }

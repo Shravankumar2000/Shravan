@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Shravan.API.Models.Domain;
 using Shravan.API.Models.DTO;
+using Shravan.API.Repositories;
 
 namespace Shravan.API.Controllers
 {
@@ -8,6 +10,12 @@ namespace Shravan.API.Controllers
     [ApiController]
     public class ImagesController : ControllerBase
     {
+        private readonly IImageRepository imageRepository;
+
+        public ImagesController(IImageRepository imageRepository)
+        {
+            this.imageRepository = imageRepository;
+        }
         //POST: /api/images/upload
 
         [HttpPost]
@@ -16,9 +24,23 @@ namespace Shravan.API.Controllers
         {
             ValidateFileUpload(request);
 
-            if (ModelState.IsValid) 
+            if (ModelState.IsValid)
             {
+                //Convert Dto to Domain model
+                var imageDomainMoel = new Image
+                {
+                    File = request.File,
+                    FileExtension = Path.GetExtension(request.File.FileName),
+                    FileSize = request.File.Length,
+                    FileName = request.FileName,
+                    FileDescription = request.FileDescription,
+
+                };
+
                 //user repository t upload image
+
+                await imageRepository.upload(imageDomainMoel);
+                return Ok(imageDomainMoel);
             }
             return BadRequest(ModelState);
         }
