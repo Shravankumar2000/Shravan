@@ -6,12 +6,16 @@ namespace Shravan.API.Models.DTO
     {
         [Required]
         [DataType(DataType.EmailAddress)]
-        public string Username { get; set; }
+        public string Username { get; set; } = string.Empty;
 
         [Required]
         [DataType(DataType.Password)]
-        public string Password { get; set; }
+        public string Password { get; set; } = string.Empty;
 
-        public String[] Roles { get; set; }
+        // Optional phone number so users can choose SMS OTP during 2FA login
+        [Phone]
+        public string? PhoneNumber { get; set; }
+
+        public string[] Roles { get; set; } = Array.Empty<string>();
     }
 }

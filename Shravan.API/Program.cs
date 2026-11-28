@@ -1,18 +1,19 @@
 using AutoMapper; 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Serilog;
 using Shravan.API.Data;
 using Shravan.API.Mappings;
+using Shravan.API.Middlewares;
 using Shravan.API.Models.DTO;
 using Shravan.API.Repositories;
+using Shravan.API.Services;
 using System.Text;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.FileProviders;
-using Serilog;
-using Shravan.API.Middlewares;
 
 
 
@@ -104,6 +105,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+builder.Services.AddScoped<IOtpSender, EmailOtpSender>();
+builder.Services.AddScoped<IOtpSender, MockSmsOtpSender>();
+
 
 app.UseMiddleware<ExceptionHandlerMiddleware>();
 

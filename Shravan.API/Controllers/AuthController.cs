@@ -14,6 +14,7 @@ namespace Shravan.API.Controllers
         private readonly UserManager<IdentityUser> userManager;
         private readonly ItokenRepository tokenRepository;
 
+
         public AuthController(UserManager<IdentityUser> userManager, ItokenRepository TokenRepository)
         {
             this.userManager = userManager;
