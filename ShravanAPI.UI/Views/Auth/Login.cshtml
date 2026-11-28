@@ -1,0 +1,49 @@
+﻿@model ShravanAPI.UI.Models.LoginViewModel
+
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="mb-4 text-center">Login</h2>
+
+                @if (TempData["Success"] is not null)
+                {
+                    <div class="alert alert-success">@TempData["Success"]</div>
+                }
+
+                @if (TempData["Error"] is not null)
+                {
+                    <div class="alert alert-warning">@TempData["Error"]</div>
+                }
+
+                @if (ViewBag.Error is not null)
+                {
+                    <div class="alert alert-danger">@ViewBag.Error</div>
+                }
+
+
+                <form method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Email (Username)</label>
+                        <input type="email" class="form-control" asp-for="Username" placeholder="Enter your email" />
+                        <span asp-validation-for="Username" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-control" asp-for="Password" placeholder="Enter your password" />
+                        <span asp-validation-for="Password" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">Login</button>
+                    </div>
+
+                    <div class="mt-3 text-center">
+                        <span>Don't have an account? <a asp-controller="Auth" asp-action="Register">Register here</a></span>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

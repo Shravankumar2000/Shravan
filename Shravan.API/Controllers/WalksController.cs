@@ -29,6 +29,8 @@ namespace Shravan.API.Controllers
 
         [HttpPost]
         [ValidateModel]
+        [Authorize(Roles = "Writer")]
+
         public async Task<IActionResult> CreateAsync([FromBody] AddWalkRequestDto addWalkRequestDto) 
         {
           //  if (ModelState.IsValid)   // added validate model attribute at top and removed if else.
@@ -48,6 +50,7 @@ namespace Shravan.API.Controllers
         }
 
         [HttpGet]
+        [Authorize(Roles = "Reader,Writer")]
 
 
         //GET Walks
@@ -74,6 +77,7 @@ namespace Shravan.API.Controllers
 
         [HttpGet]
         [Route("{id:guid}")]
+        [Authorize(Roles = "Reader,Writer")]
         public async Task<IActionResult> GetByIdAsync([FromRoute] Guid id)
         {
             var walksDomainModel = await walkRepository.GetByIdAsync(id);
@@ -94,20 +98,20 @@ namespace Shravan.API.Controllers
         [HttpPut]
         [Route("{id:guid}")]
         [ValidateModel]   //added validate model attribute at top and removed if else.
+        [Authorize(Roles = "Writer")]
         public async Task<IActionResult> UpdateAsync([FromRoute] Guid id, UpdateWalkRequestDto updateWalkRequestDto)
         {
            
-                //Map DTO to domian model
-                var walksDomainModel = mapper.Map<Walk>(updateWalkRequestDto);
+             //Map DTO to domian model
+            var walksDomainModel = mapper.Map<Walk>(updateWalkRequestDto);
 
-                await walkRepository.UpdateAsync(id, walksDomainModel);
-
-                if (walksDomainModel == null)
-                {
-                    return NotFound();
-                }
-                //map domian to dto
-                return Ok(mapper.Map<WalkDto>(walksDomainModel));
+            var updatedWalkDomainModel = await walkRepository.UpdateAsync(id, walksDomainModel);
+            if (updatedWalkDomainModel == null)
+            {
+                return NotFound();
+            }
+            //map domian to dto
+            return Ok(mapper.Map<WalkDto>(updatedWalkDomainModel));
 
 
         }
@@ -118,6 +122,7 @@ namespace Shravan.API.Controllers
 
         [HttpDelete]
         [Route("{id:guid}")]
+        [Authorize(Roles = "Writer")]
         public async Task<IActionResult> DeleteAsync([FromRoute] Guid id) 
         {
            var deletedWalkDomainModel =  await walkRepository.DeleteAsync(id);

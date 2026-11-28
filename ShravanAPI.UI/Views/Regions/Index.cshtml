@@ -1,15 +1,24 @@
 ﻿@model IEnumerable<ShravanAPI.UI.Models.DTO.RegionDto>
-
+@inject IHttpContextAccessor HttpContextAccessor
 
 @{
+    var userRoles = HttpContextAccessor.HttpContext?.Session.GetString("UserRoles") ?? "";
+    bool isWriter = userRoles.Split(',').Contains("Writer");
 }
 
-<h1 class="mt-3" >Regions</h1>
+<h1 class="mt-3">Regions</h1>
 
-<div class="d-flex justify-content-end mb-3">
-    <a class="btn btn-secondary" asp-controller="Regions" asp-action="Add">Add Region</a>
-</div>
+@if (TempData["Error"] is not null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
 
+@if (isWriter)
+{
+    <div class="d-flex justify-content-end mb-3">
+        <a class="btn btn-secondary" asp-controller="Regions" asp-action="Add">Add Region</a>
+    </div>
+}
 
 <table class="table table-bordered">
     <thead>
@@ -17,19 +26,25 @@
             <th>Id</th>
             <th>Code</th>
             <th>Name</th>
+            @if (isWriter)
+            {
+                <th>Actions</th>
+            }
         </tr>
     </thead>
     <tbody>
-        @foreach(var region in Model)
+        @foreach (var region in Model)
         {
             <tr>
                 <td>@region.Id</td>
                 <td>@region.Code</td>
                 <td>@region.Name</td>
-                <td>
-                    <a asp-controller="Regions" asp-action="Edit" asp-route-id="@region.Id"
-                       class="btn btn-light">Edit</a>
-                </td>
+                @if (isWriter)
+                {
+                    <td>
+                        <a asp-controller="Regions" asp-action="Edit" asp-route-id="@region.Id" class="btn btn-light">Edit</a>
+                    </td>
+                }
             </tr>
         }
     </tbody>

@@ -1,10 +1,20 @@
+using Microsoft.Extensions.DependencyInjection;
+using ShravanAPI.UI.Handlers;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSession();
+builder.Services.AddTransient<JwtTokenHandler>();
+
+builder.Services.AddHttpClient("NZWalksApi", client =>
+{
+    client.BaseAddress = new Uri("https://localhost:7105/");
+}).AddHttpMessageHandler<JwtTokenHandler>();
 
 
-builder.Services.AddHttpClient();
 
 var app = builder.Build();
 
@@ -20,7 +30,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
-
+app.UseSession();
 app.UseAuthorization();
 
 app.MapControllerRoute(

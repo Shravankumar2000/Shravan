@@ -33,7 +33,7 @@ namespace Shravan.API.Controllers
         //GET  : https://localhost:7105/api/regions
 
         [HttpGet]
-        //[Authorize(Roles = "Reader")]
+        [Authorize(Roles = "Reader,Writer")]
         public async Task<IActionResult> GetAll()
         {
 
@@ -84,7 +84,7 @@ namespace Shravan.API.Controllers
         ////GET  : https://localhost:7105/api/regions/{id}
         [HttpGet]
         [Route("{id:guid}")]
-        //[Authorize(Roles = "Reader")]
+        [Authorize(Roles = "Reader,Writer")]
 
         public async Task<IActionResult>  GetById([FromRoute] Guid id)
         {
@@ -115,7 +115,7 @@ namespace Shravan.API.Controllers
         //POST  : https://localhost:7105/api/regions
         [HttpPost]
         [ValidateModel]
-        //[Authorize(Roles = "Writer")]
+        [Authorize(Roles = "Writer")]
         public async Task<IActionResult> Create([FromBody] AddRegionRequestDto addRegionRequestDto)
         {
          //   if (ModelState.IsValid) 
@@ -157,7 +157,7 @@ namespace Shravan.API.Controllers
         [HttpPut]
         [Route("{id:guid}")]
         [ValidateModel]
-        //[Authorize(Roles = "Writer")]
+        [Authorize(Roles = "Writer")]
         public async Task<IActionResult> Update([FromRoute] Guid id, UpdateRegionRequestDto updateRegionRequestDto)
         {
             
@@ -188,7 +188,7 @@ namespace Shravan.API.Controllers
                     RegionImageUrl = regionDomainModel.RegionImageUrl
                 }; 
                  */
-                return Ok(mapper.Map<RegionDto>(regionDomainModel));
+                return Ok(mapper.Map<RegionDto>(existingRegion));
 
             
         }
@@ -197,7 +197,7 @@ namespace Shravan.API.Controllers
         //DELETE : https://localhost:7105/api/regions/{id}
         [HttpDelete]
         [Route("{id:guid}")]
-        //[Authorize(Roles = "Writer")]
+        [Authorize(Roles = "Writer")]
         public async Task<IActionResult> Delete([FromRoute] Guid id) 
         {
             //Check if region exists
@@ -212,7 +212,7 @@ namespace Shravan.API.Controllers
             /*
             var regionDto = new RegionDto()
             {
-                Id = regionDomainModel.Id,
+                Id = regionDomai    nModel.Id,
                 Code = regionDomainModel.Code,
                 Name = regionDomainModel.Name,
                 RegionImageUrl = regionDomainModel.RegionImageUrl
