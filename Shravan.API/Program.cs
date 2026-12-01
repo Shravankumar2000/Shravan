@@ -62,7 +62,7 @@ builder.Services.AddScoped<IwalkRepository, SQLWalkRepository>();
 builder.Services.AddScoped<ItokenRepository, TokenRepository>();
 builder.Services.AddScoped<IImageRepository, LocalImageRepository>();
 //Injecting the automapper service
-builder.Services.AddAutoMapper(typeof(AutoMapperProfiles));
+builder.Services.AddAutoMapper(cfg => { }, typeof(AutoMapperProfiles));
 
 builder.Services.AddIdentityCore<IdentityUser>()
     .AddRoles<IdentityRole>()
