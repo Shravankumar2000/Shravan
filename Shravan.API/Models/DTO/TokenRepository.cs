@@ -4,7 +4,6 @@ using Shravan.API.Repositories;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace Shravan.API.Models.DTO
 {
@@ -16,30 +15,40 @@ namespace Shravan.API.Models.DTO
         {
             this.configuration = configuration;
         }
+
         public string CreateJWTToken(IdentityUser user, List<string> roles)
         {
-            //Create claims
-            var claims = new List<Claim>();
+            var email = user.Email
+                ?? throw new InvalidOperationException("User email is missing.");
 
-            claims.Add(new Claim(ClaimTypes.Email, user.Email));
+            var jwtKey = configuration["Jwt:Key"]
+                ?? throw new InvalidOperationException("JWT signing key is not configured.");
 
-            foreach (var role in roles) 
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.Email, email)
+            };
+
+            foreach (var role in roles)
             {
                 claims.Add(new Claim(ClaimTypes.Role, role));
             }
 
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["Jwt:Key"]));
-            var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+            var key = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtKey));
+
+            var credentials = new SigningCredentials(
+                key,
+                SecurityAlgorithms.HmacSha256);
 
             var token = new JwtSecurityToken(
                 configuration["Jwt:Issuer"],
                 configuration["Jwt:Audience"],
                 claims,
-                expires: DateTime.Now.AddMinutes(15),
+                expires: DateTime.UtcNow.AddMinutes(15),
                 signingCredentials: credentials);
 
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
-
     }
 }
