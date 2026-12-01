@@ -13,6 +13,8 @@ using Shravan.API.Models.DTO;
 using Shravan.API.Repositories;
 using Shravan.API.Services;
 using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 
 
 
@@ -111,7 +113,52 @@ builder.Services.AddScoped<IEmailSender>(sp =>
 // Register mock SMS sender.
 builder.Services.AddScoped<IOtpSender, MockSmsOtpSender>();
 
+
+// Limit OTP generation requests by client IP.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("OtpSend", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(5),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+
+    // Limit OTP verification attempts by client IP.
+    options.AddPolicy("OtpVerify", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(5),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+
+    options.AddPolicy("OtpResend", context =>
+    RateLimitPartition.GetFixedWindowLimiter(
+        partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        factory: _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 3,
+            Window = TimeSpan.FromMinutes(15),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+
+});
+
 // Build the application after registering all services.
+
+builder.Services.Configure<OtpSettings>(builder.Configuration.GetSection("OtpSettings"));
+builder.Services.AddScoped<IOtpService, OtpService>();
 
 var app = builder.Build();
 
@@ -128,6 +175,8 @@ app.UseMiddleware<ExceptionHandlerMiddleware>();
 
 app.UseHttpsRedirection();
 
+app.UseRateLimiter();
+
 app.UseAuthentication();
 
 app.UseAuthorization();
@@ -139,6 +188,8 @@ app.UseStaticFiles(new StaticFileOptions
     RequestPath = "/Images"
 
 });
+
+app.UseRateLimiter();
 
 
 app.MapControllers();

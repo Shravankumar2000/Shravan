@@ -5,6 +5,7 @@ using Shravan.API.Models.DTO;
 using Shravan.API.Repositories;
 using Shravan.API.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Shravan.API.Controllers
 {
@@ -16,9 +17,10 @@ namespace Shravan.API.Controllers
         private readonly ItokenRepository tokenRepository;
         private readonly IEnumerable<IOtpSender> otpSenders;
         private readonly ILogger<AuthController> logger;
+        private readonly IOtpService otpService;
 
-        public AuthController(UserManager<IdentityUser> userManager, ItokenRepository tokenRepository, 
-            IEnumerable<IOtpSender> otpSenders, ILogger<AuthController> logger)
+        public AuthController(UserManager<IdentityUser> userManager, ItokenRepository tokenRepository,
+            IEnumerable<IOtpSender> otpSenders, ILogger<AuthController> logger, IOtpService otpService)
 
 
         {
@@ -26,6 +28,7 @@ namespace Shravan.API.Controllers
             this.tokenRepository = tokenRepository;
             this.otpSenders = otpSenders;
             this.logger = logger;
+            this.otpService = otpService;
         }
 
         // =====================================================
@@ -34,6 +37,7 @@ namespace Shravan.API.Controllers
         // =====================================================
 
         [HttpPost("Register")]
+        [EnableRateLimiting("OtpSend")]
         public async Task<IActionResult> RegisterAsync([FromBody] RegisterRequestDto request)
         {
             var existingEmail = await userManager.FindByEmailAsync(request.Username);
@@ -74,11 +78,11 @@ namespace Shravan.API.Controllers
 
             try
             {
-                var otp = await userManager.GenerateUserTokenAsync(user, TokenOptions.DefaultEmailProvider, "EmailConfirmation");
+                var otp = await otpService.GenerateOtpAsync(user.Id, "EmailConfirmation", "Email");
 
                 var emailSender = GetOtpSender("Email");
 
-                await emailSender.SendOtpAsync(user.Email!, otp, "Email Confirmation");
+                await emailSender.SendOtpAsync(user.Email!, otp.Code, "Email Confirmation");
 
                 return Ok("Registration successful. Please check your email for the verification OTP.");
             }
@@ -96,6 +100,8 @@ namespace Shravan.API.Controllers
         // =====================================================
 
         [HttpPost("ConfirmEmail")]
+        [EnableRateLimiting("OtpVerify")]
+
         public async Task<IActionResult> ConfirmEmail([FromBody] ConfirmEmailRequestDto request)
         {
             var user = await userManager.FindByEmailAsync(request.Username);
@@ -106,10 +112,10 @@ namespace Shravan.API.Controllers
             if (user.EmailConfirmed)
                 return BadRequest("Email address is already confirmed.");
 
-            var isValid = await userManager.VerifyUserTokenAsync(user, TokenOptions.DefaultEmailProvider, "EmailConfirmation", request.OtpCode);
+            var isValid = await otpService.VerifyOtpAsync(user.Id, "EmailConfirmation", "Email", request.OtpCode);
 
             if (!isValid)
-                return BadRequest("Invalid or expired email OTP.");
+                return BadRequest("Invalid, expired or already used email OTP.");
 
             user.EmailConfirmed = true;
 
@@ -120,11 +126,11 @@ namespace Shravan.API.Controllers
 
             try
             {
-                var phoneOtp = await userManager.GenerateUserTokenAsync(user, TokenOptions.DefaultPhoneProvider, "PhoneConfirmation");
+                var phoneOtp = await otpService.GenerateOtpAsync(user.Id, "PhoneConfirmation", "Phone");
 
                 var smsSender = GetOtpSender("Phone");
 
-                await smsSender.SendOtpAsync(user.PhoneNumber!, phoneOtp, "Phone Verification");
+                await smsSender.SendOtpAsync(user.PhoneNumber!, phoneOtp.Code, "Phone Verification");
 
                 return Ok("Email verified successfully. Please check the application logs for your mobile verification OTP.");
             }
@@ -138,6 +144,8 @@ namespace Shravan.API.Controllers
 
 
         [HttpPost("ConfirmPhone")]
+        [EnableRateLimiting("OtpVerify")]
+
         public async Task<IActionResult> ConfirmPhone([FromBody] ConfirmPhoneRequestDto request)
         {
             var user = await userManager.FindByEmailAsync(request.Username);
@@ -151,10 +159,10 @@ namespace Shravan.API.Controllers
             if (user.PhoneNumberConfirmed)
                 return BadRequest("Phone number is already confirmed.");
 
-            var isValid = await userManager.VerifyUserTokenAsync(user, TokenOptions.DefaultPhoneProvider, "PhoneConfirmation", request.OtpCode);
+            var isValid = await otpService.VerifyOtpAsync(user.Id, "PhoneConfirmation", "Phone", request.OtpCode);
 
             if (!isValid)
-                return BadRequest("Invalid or expired mobile OTP.");
+                return BadRequest("Invalid, expired or already used mobile OTP.");
 
             user.PhoneNumberConfirmed = true;
 
@@ -172,6 +180,8 @@ namespace Shravan.API.Controllers
         // =====================================================
 
         [HttpPost("Login")]
+        [EnableRateLimiting("OtpSend")]
+
         public async Task<IActionResult> Login([FromBody] LoginRequestDto request)
 
         {
@@ -193,17 +203,17 @@ namespace Shravan.API.Controllers
             var channel = request.OtpChannel.Trim();
 
             string destination;
-            string provider;
+            
 
             if (channel.Equals("Email", StringComparison.OrdinalIgnoreCase))
             {
                 destination = user.Email ?? string.Empty;
-                provider = TokenOptions.DefaultEmailProvider;
+                
             }
             else if (channel.Equals("Phone", StringComparison.OrdinalIgnoreCase))
             {
                 destination = user.PhoneNumber ?? string.Empty;
-                provider = TokenOptions.DefaultPhoneProvider;
+                
             }
             else
             {
@@ -213,8 +223,9 @@ namespace Shravan.API.Controllers
             if (string.IsNullOrWhiteSpace(destination))
                 return BadRequest("No verified destination available.");
 
-            // Generate login OTP using the selected Identity provider.
-            var otp = await userManager.GenerateTwoFactorTokenAsync(user, provider);
+            // Generate login OTP using the selected Identity .
+            var otpResult = await otpService.GenerateOtpAsync(user.Id, "Login", channel);
+            var otp = otpResult.Code;
 
 
             try
@@ -248,6 +259,8 @@ namespace Shravan.API.Controllers
         // =====================================================
 
         [HttpPost("VerifyOtp")]
+        [EnableRateLimiting("OtpVerify")]
+
         public async Task<IActionResult> VerifyOtp([FromBody] VerifyOtpRequestDto request)
 
         {
@@ -260,27 +273,11 @@ namespace Shravan.API.Controllers
             if (!user.EmailConfirmed || !user.PhoneNumberConfirmed)
                 return Unauthorized("Both email and mobile number must be verified.");
 
-            string provider;
-
-            if (request.Channel.Equals("Email", StringComparison.OrdinalIgnoreCase))
-
-            {
-                provider = TokenOptions.DefaultEmailProvider;
-
-            }
-            else if (request.Channel.Equals("Phone", StringComparison.OrdinalIgnoreCase))
-
-            {
-                provider = TokenOptions.DefaultPhoneProvider;
-
-            }
-            else
-            {
-                return BadRequest("Invalid OTP channel.");
-            }
+            
+            
 
             // Verify the login OTP.
-            var isValid = await userManager.VerifyTwoFactorTokenAsync(user, provider, request.OtpCode);
+            var isValid = await otpService.VerifyOtpAsync(user.Id, "Login", request.Channel, request.OtpCode);
 
 
             if (!isValid)
@@ -307,6 +304,8 @@ namespace Shravan.API.Controllers
         // =====================================================
 
         [HttpPost("ForgotPassword")]
+        [EnableRateLimiting("OtpSend")]
+
         public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request)
 
         {
@@ -323,11 +322,11 @@ namespace Shravan.API.Controllers
 
             try
             {
-                var otp = await userManager.GenerateUserTokenAsync(user, TokenOptions.DefaultEmailProvider, "PasswordReset");
+                var otp = await otpService.GenerateOtpAsync(user.Id, "PasswordReset", "Email");
 
                 var sender = GetOtpSender("Email");
 
-                await sender.SendOtpAsync(user.Email!, otp, "Password Reset");
+                await sender.SendOtpAsync(user.Email!, otp.Code, "Password Reset");
 
 
 
@@ -352,6 +351,7 @@ namespace Shravan.API.Controllers
         // =====================================================
 
         [HttpPost("ResetPassword")]
+        [EnableRateLimiting("OtpVerify")]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequestDto request)
 
         {
@@ -362,14 +362,10 @@ namespace Shravan.API.Controllers
                 return BadRequest("Invalid password reset request.");
 
             // Validate password reset OTP.
-            var isValid = await userManager.VerifyUserTokenAsync(user, TokenOptions.DefaultEmailProvider, "PasswordReset", request.OtpCode);
-
-
-
-
+            var isValid = await otpService.VerifyOtpAsync(user.Id, "PasswordReset", "Email", request.OtpCode);
 
             if (!isValid)
-                return BadRequest("Invalid or expired OTP.");
+                return BadRequest("Invalid, expired or already used OTP.");
 
             // Generate an internal Identity reset token.
             // This token is never exposed to the frontend.
@@ -407,6 +403,124 @@ namespace Shravan.API.Controllers
                 return BadRequest(result.Errors);
 
             return Ok("Password changed successfully.");
+        }
+
+
+        [HttpPost("ResendRegistrationEmailOtp")]
+        [EnableRateLimiting("OtpResend")]
+        public async Task<IActionResult> ResendRegistrationEmailOtp([FromBody] ForgotPasswordRequestDto request)
+        {
+            var user = await userManager.FindByEmailAsync(request.Email);
+
+            if (user == null || user.EmailConfirmed)
+                return BadRequest("Invalid verification request.");
+
+            try
+            {
+                var otp = await otpService.GenerateOtpAsync(user.Id, "EmailConfirmation", "Email");
+                await GetOtpSender("Email").SendOtpAsync(user.Email!, otp.Code, "Email Confirmation");
+                return Ok(new { Message = "Verification OTP resent successfully.", ExpiresAtUtc = otp.ExpiresAtUtc });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Registration email OTP resend failed.");
+                return StatusCode(500, "Unable to resend OTP.");
+            }
+        }
+
+
+        [HttpPost("ResendPhoneOtp")]
+        [EnableRateLimiting("OtpResend")]
+        public async Task<IActionResult> ResendPhoneOtp([FromBody] ForgotPasswordRequestDto request)
+        {
+            var user = await userManager.FindByEmailAsync(request.Email);
+
+            if (user == null || !user.EmailConfirmed || user.PhoneNumberConfirmed)
+                return BadRequest("Invalid phone verification request.");
+
+            try
+            {
+                var otp = await otpService.GenerateOtpAsync(user.Id, "PhoneConfirmation", "Phone");
+                await GetOtpSender("Phone").SendOtpAsync(user.PhoneNumber!, otp.Code, "Phone Verification");
+                return Ok(new { Message = "Phone verification OTP resent successfully.", ExpiresAtUtc = otp.ExpiresAtUtc });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Phone OTP resend failed.");
+                return StatusCode(500, "Unable to resend OTP.");
+            }
+        }
+
+
+        [HttpPost("ResendLoginOtp")]
+        [EnableRateLimiting("OtpResend")]
+        public async Task<IActionResult> ResendLoginOtp([FromBody] ResendLoginOtpRequestDto request)
+        {
+            var user = await userManager.FindByEmailAsync(request.Username);
+
+            if (user == null || !user.EmailConfirmed || !user.PhoneNumberConfirmed)
+                return BadRequest("Invalid login request.");
+
+            var channel = request.Channel?.Trim();
+
+            if (string.IsNullOrWhiteSpace(channel) || (!channel.Equals("Email", StringComparison.OrdinalIgnoreCase) && !channel.Equals("Phone", StringComparison.OrdinalIgnoreCase)))
+                return BadRequest("Invalid OTP channel.");
+
+            var destination = channel.Equals("Email", StringComparison.OrdinalIgnoreCase) ? user.Email : user.PhoneNumber;
+
+            if (string.IsNullOrWhiteSpace(destination))
+                return BadRequest("No verified destination available.");
+
+            try
+            {
+                var otp = await otpService.GenerateOtpAsync(user.Id, "Login", channel);
+                await GetOtpSender(channel).SendOtpAsync(destination, otp.Code, "Login");
+                return Ok(new { Message = "Login OTP resent successfully.", ExpiresAtUtc = otp.ExpiresAtUtc });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Login OTP resend failed.");
+                return StatusCode(500, "Unable to resend OTP.");
+            }
+        }
+
+
+        [HttpPost("ResendPasswordResetOtp")]
+        [EnableRateLimiting("OtpResend")]
+        public async Task<IActionResult> ResendPasswordResetOtp([FromBody] ForgotPasswordRequestDto request)
+        {
+            var user = await userManager.FindByEmailAsync(request.Email);
+
+            if (user == null || !user.EmailConfirmed)
+                return Ok("If the account exists, a password reset OTP will be sent.");
+
+            try
+            {
+                var otp = await otpService.GenerateOtpAsync(user.Id, "PasswordReset", "Email");
+                await GetOtpSender("Email").SendOtpAsync(user.Email!, otp.Code, "Password Reset");
+                return Ok("If the account exists, a password reset OTP will be sent.");
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Password reset OTP resend failed.");
+                return StatusCode(500, "Unable to process password reset.");
+            }
         }
 
 

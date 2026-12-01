@@ -27,16 +27,25 @@ namespace ShravanAPI.UI.Controllers
         // =====================================================
 
         [HttpGet]
+
         public IActionResult Login()
         {
             return View();
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
+
         public async Task<IActionResult> Login(LoginViewModel model)
         {
             if (!ModelState.IsValid)
                 return View(model);
+
+            if (string.IsNullOrWhiteSpace(model.OtpChannel) || (!model.OtpChannel.Equals("Email", StringComparison.OrdinalIgnoreCase) && !model.OtpChannel.Equals("Phone", StringComparison.OrdinalIgnoreCase)))
+            {
+                ModelState.AddModelError(nameof(model.OtpChannel), "Please select a valid OTP channel.");
+                return View(model);
+            }
 
             var client = httpClientFactory.CreateClient("NZWalksApi");
 
@@ -79,6 +88,8 @@ namespace ShravanAPI.UI.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
+
         public async Task<IActionResult> VerifyOtp(OtpViewModel model)
         {
             if (!ModelState.IsValid)
@@ -184,6 +195,8 @@ namespace ShravanAPI.UI.Controllers
 
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
+
         public async Task<IActionResult> ConfirmEmail(OtpViewModel model)
         {
             if (!ModelState.IsValid)
@@ -225,6 +238,8 @@ namespace ShravanAPI.UI.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
+
         public async Task<IActionResult> ConfirmPhone(OtpViewModel model)
         {
             if (!ModelState.IsValid)
@@ -265,6 +280,8 @@ namespace ShravanAPI.UI.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
+
         public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
         {
             if (!ModelState.IsValid)
@@ -299,6 +316,8 @@ namespace ShravanAPI.UI.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
+
         public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
         {
             if (!ModelState.IsValid)
@@ -347,6 +366,8 @@ namespace ShravanAPI.UI.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
+
         public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
         {
             if (!ModelState.IsValid)
@@ -378,10 +399,117 @@ namespace ShravanAPI.UI.Controllers
         // =====================================================
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
+
         public IActionResult Logout()
         {
             HttpContext.Session.Clear();
-            return RedirectToAction(nameof(Login));
+
+            // Explicitly delete the session cookie from the browser.
+            Response.Cookies.Delete(".AspNetCore.Session", new CookieOptions
+            {
+                Path = "/",
+                Secure = true,
+                SameSite = SameSiteMode.Lax
+            });
+
+            return RedirectToAction("Login", "Auth");
         }
+
+
+
+        // =====================================================
+        // RESEND OTP
+        // =====================================================
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResendLoginOtp()
+        {
+            var email = HttpContext.Session.GetString(PendingEmailKey);
+            var channel = HttpContext.Session.GetString(PendingChannelKey);
+
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(channel))
+                return RedirectToAction(nameof(Login));
+
+            var client = httpClientFactory.CreateClient("NZWalksApi");
+            var response = await client.PostAsJsonAsync("api/Auth/ResendLoginOtp", new { Username = email, Channel = channel });
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ViewBag.Error = await response.Content.ReadAsStringAsync();
+                return View("VerifyOtp");
+            }
+
+            TempData["Success"] = "A new OTP has been sent.";
+            return RedirectToAction(nameof(VerifyOtp));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResendRegistrationEmailOtp()
+        {
+            var email = HttpContext.Session.GetString(PendingEmailKey);
+
+            if (string.IsNullOrWhiteSpace(email))
+                return RedirectToAction(nameof(Register));
+
+            var client = httpClientFactory.CreateClient("NZWalksApi");
+            var response = await client.PostAsJsonAsync("api/Auth/ResendRegistrationEmailOtp", new { Email = email });
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ViewBag.Error = await response.Content.ReadAsStringAsync();
+                return View("ConfirmEmail", new OtpViewModel());
+            }
+
+            TempData["Success"] = "A new email verification OTP has been sent.";
+            return RedirectToAction(nameof(ConfirmEmail));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResendPhoneOtp()
+        {
+            var email = HttpContext.Session.GetString(PendingPhoneEmailKey);
+
+            if (string.IsNullOrWhiteSpace(email))
+                return RedirectToAction(nameof(Register));
+
+            var client = httpClientFactory.CreateClient("NZWalksApi");
+            var response = await client.PostAsJsonAsync("api/Auth/ResendPhoneOtp", new { Email = email });
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ViewBag.Error = await response.Content.ReadAsStringAsync();
+                return View("ConfirmPhone", new OtpViewModel());
+            }
+
+            TempData["Success"] = "A new mobile verification OTP has been generated.";
+            return RedirectToAction(nameof(ConfirmPhone));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResendPasswordResetOtp()
+        {
+            var email = HttpContext.Session.GetString(PendingResetEmailKey);
+
+            if (string.IsNullOrWhiteSpace(email))
+                return RedirectToAction(nameof(ForgotPassword));
+
+            var client = httpClientFactory.CreateClient("NZWalksApi");
+            var response = await client.PostAsJsonAsync("api/Auth/ResendPasswordResetOtp", new { Email = email });
+
+            if (!response.IsSuccessStatusCode)
+            {
+                ViewBag.Error = "Unable to process your request. Please try again.";
+                return View("ResetPassword", new ResetPasswordViewModel());
+            }
+
+            TempData["Success"] = "If the account exists, a new password reset OTP has been sent.";
+            return RedirectToAction(nameof(ResetPassword));
+        }
+
     }
 }
