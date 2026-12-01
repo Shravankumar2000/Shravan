@@ -4,16 +4,16 @@
     <div class="col-md-5">
         <div class="card shadow-sm">
             <div class="card-body p-4">
-                <h2 class="mb-4 text-center">Register</h2>
+                <h2 class="mb-4 text-center">Create Account</h2>
 
                 @if (ViewBag.Error is not null)
                 {
                     <div class="alert alert-danger">@ViewBag.Error</div>
                 }
 
-                <form method="post">
+                <form asp-controller="Auth" asp-action="Register" method="post">
                     <div class="mb-3">
-                        <label class="form-label">Email (Username)</label>
+                        <label class="form-label">Email</label>
                         <input type="email" class="form-control" asp-for="Username" placeholder="Enter your email" />
                         <span asp-validation-for="Username" class="text-danger"></span>
                     </div>
@@ -25,15 +25,25 @@
                     </div>
 
                     <div class="mb-3">
+                        <label class="form-label">Phone Number (Optional)</label>
+                        <input type="tel" class="form-control" asp-for="PhoneNumber" placeholder="Enter your phone number" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
                         <label class="form-label d-block">Select Roles</label>
+
                         <div class="form-check form-check-inline">
                             <input class="form-check-input" type="checkbox" name="Roles" value="Reader" id="roleReader" checked />
                             <label class="form-check-label" for="roleReader">Reader</label>
                         </div>
+
                         <div class="form-check form-check-inline">
                             <input class="form-check-input" type="checkbox" name="Roles" value="Writer" id="roleWriter" />
                             <label class="form-check-label" for="roleWriter">Writer</label>
                         </div>
+
+                        <span asp-validation-for="Roles" class="text-danger"></span>
                     </div>
 
                     <div class="d-grid">
@@ -48,3 +58,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

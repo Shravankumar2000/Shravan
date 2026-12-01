@@ -1,7 +1,6 @@
 using AutoMapper; 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
@@ -97,6 +96,23 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("JWT Key is not configured.")))
     });
 
+// Register OTP delivery strategies with the DI container.
+
+// Register EmailOtpSender once.
+builder.Services.AddScoped<EmailOtpSender>();
+
+// Register EmailOtpSender against both interfaces.
+builder.Services.AddScoped<IOtpSender>(sp =>
+    sp.GetRequiredService<EmailOtpSender>());
+
+builder.Services.AddScoped<IEmailSender>(sp =>
+    sp.GetRequiredService<EmailOtpSender>());
+
+// Register mock SMS sender.
+builder.Services.AddScoped<IOtpSender, MockSmsOtpSender>();
+
+// Build the application after registering all services.
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -106,8 +122,6 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-builder.Services.AddScoped<IOtpSender, EmailOtpSender>();
-builder.Services.AddScoped<IOtpSender, MockSmsOtpSender>();
 
 
 app.UseMiddleware<ExceptionHandlerMiddleware>();

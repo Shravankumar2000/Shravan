@@ -1,26 +1,27 @@
-﻿namespace Shravan.API.Services
+﻿using Microsoft.Extensions.Logging;
+
+namespace Shravan.API.Services
 {
     public class MockSmsOtpSender : IOtpSender
     {
-
         private readonly ILogger<MockSmsOtpSender> logger;
-
-        public string Channel => "Phone";
 
         public MockSmsOtpSender(ILogger<MockSmsOtpSender> logger)
         {
             this.logger = logger;
         }
 
+        public string Channel => "Phone";
+
         public Task SendOtpAsync(string destination, string otpCode, string purpose)
         {
-            logger.LogInformation("==================================================");
-            logger.LogInformation("[SIMULATED SMS GATEWAY] To: {PhoneNumber}", destination);
-            logger.LogInformation("[SMS BODY] Bharat Trails {Purpose} OTP: {OtpCode}. Valid for 5 mins.", purpose, otpCode);
-            logger.LogInformation("==================================================");
+            logger.LogInformation("========== MOCK SMS OTP ==========");
+            logger.LogInformation("Purpose: {Purpose}", purpose);
+            logger.LogInformation("Mobile Number: {MobileNumber}", destination);
+            logger.LogInformation("OTP: {OtpCode}", otpCode);
+            logger.LogInformation("==================================");
 
             return Task.CompletedTask;
         }
-
     }
 }
