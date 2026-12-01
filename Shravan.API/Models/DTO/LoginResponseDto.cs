@@ -2,6 +2,12 @@
 {
     public class LoginResponseDto
     {
-        public string JwtToken { get; set; }
+        public bool RequiresTwoFactor { get; set; }
+
+        public string? Channel { get; set; }
+
+        public string? DestinationHint { get; set; }
+
+        public string? JwtToken { get; set; }
     }
 }

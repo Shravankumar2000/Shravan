@@ -14,6 +14,10 @@ namespace ShravanAPI.UI.Models
         public string Password { get; set; } = string.Empty;
 
         [Required]
+        [Phone]
+        public string PhoneNumber { get; set; } = string.Empty;
+
+        [Required]
         public List<string> Roles { get; set; } = new List<string>();
     }
 }

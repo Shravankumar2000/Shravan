@@ -11,20 +11,14 @@
                     <div class="alert alert-success">@TempData["Success"]</div>
                 }
 
-                @if (TempData["Error"] is not null)
-                {
-                    <div class="alert alert-warning">@TempData["Error"]</div>
-                }
-
                 @if (ViewBag.Error is not null)
                 {
                     <div class="alert alert-danger">@ViewBag.Error</div>
                 }
 
-
-                <form method="post">
+                <form asp-controller="Auth" asp-action="Login" method="post">
                     <div class="mb-3">
-                        <label class="form-label">Email (Username)</label>
+                        <label class="form-label">Email</label>
                         <input type="email" class="form-control" asp-for="Username" placeholder="Enter your email" />
                         <span asp-validation-for="Username" class="text-danger"></span>
                     </div>
@@ -33,6 +27,19 @@
                         <label class="form-label">Password</label>
                         <input type="password" class="form-control" asp-for="Password" placeholder="Enter your password" />
                         <span asp-validation-for="Password" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Receive OTP Through</label>
+                        <select class="form-select" asp-for="OtpChannel">
+                            <option value="Email">Email</option>
+                            <option value="Phone">Mobile Number (SMS)</option>
+                        </select>
+                        <span asp-validation-for="OtpChannel" class="text-danger"></span>
+                    </div>
+
+                    <div class="text-end mb-3">
+                        <a asp-controller="Auth" asp-action="ForgotPassword">Forgot Password?</a>
                     </div>
 
                     <div class="d-grid">
@@ -47,3 +54,7 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
