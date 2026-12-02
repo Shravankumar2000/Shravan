@@ -362,3 +362,7 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 **/appsettings.Development.json
+
+# Visual Studio local Azure deployment settings
+Shravan.API/Properties/serviceDependencies.local.json
+Shravan.API/Properties/ServiceDependencies/local/
