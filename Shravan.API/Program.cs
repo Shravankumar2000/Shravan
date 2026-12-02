@@ -15,12 +15,24 @@ using Shravan.API.Services;
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using Azure.Identity;
+using Azure.Extensions.AspNetCore.Configuration.Secrets;
 
 
 
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Load secrets from Azure Key Vault in non-development environments.
+if (!builder.Environment.IsDevelopment())
+{
+    var keyVaultUri = builder.Configuration["VaultUri"]
+        ?? throw new InvalidOperationException("VaultUri is not configured.");
+
+    builder.Configuration.AddAzureKeyVault(
+        new Uri(keyVaultUri),
+        new DefaultAzureCredential());
+}
 // Add services to the container.
 
 var logger = new LoggerConfiguration()
