@@ -27,7 +27,10 @@ builder.Services.AddTransient<JwtTokenHandler>();
 
 builder.Services.AddHttpClient("NZWalksApi", client =>
 {
-    client.BaseAddress = new Uri("https://localhost:7105/");
+    var apiBaseUrl = builder.Configuration["ApiSettings:BaseUrl"]
+    ?? throw new InvalidOperationException("API Base URL is not configured.");
+
+    client.BaseAddress = new Uri(apiBaseUrl);
     client.Timeout = TimeSpan.FromSeconds(30);
 }).AddHttpMessageHandler<JwtTokenHandler>();
 

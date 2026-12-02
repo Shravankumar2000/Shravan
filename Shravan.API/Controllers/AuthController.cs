@@ -101,7 +101,6 @@ namespace Shravan.API.Controllers
 
         [HttpPost("ConfirmEmail")]
         [EnableRateLimiting("OtpVerify")]
-
         public async Task<IActionResult> ConfirmEmail([FromBody] ConfirmEmailRequestDto request)
         {
             var user = await userManager.FindByEmailAsync(request.Username);
@@ -112,7 +111,11 @@ namespace Shravan.API.Controllers
             if (user.EmailConfirmed)
                 return BadRequest("Email address is already confirmed.");
 
-            var isValid = await otpService.VerifyOtpAsync(user.Id, "EmailConfirmation", "Email", request.OtpCode);
+            var isValid = await otpService.VerifyOtpAsync(
+                user.Id,
+                "EmailConfirmation",
+                "Email",
+                request.OtpCode);
 
             if (!isValid)
                 return BadRequest("Invalid, expired or already used email OTP.");
@@ -124,21 +127,41 @@ namespace Shravan.API.Controllers
             if (!result.Succeeded)
                 return BadRequest(result.Errors);
 
+            logger.LogInformation(
+                "Email successfully verified for user {UserId}.",
+                user.Id);
+
             try
             {
-                var phoneOtp = await otpService.GenerateOtpAsync(user.Id, "PhoneConfirmation", "Phone");
+                var phoneOtp = await otpService.GenerateOtpAsync(
+                    user.Id,
+                    "PhoneConfirmation",
+                    "Phone");
 
                 var smsSender = GetOtpSender("Phone");
 
-                await smsSender.SendOtpAsync(user.PhoneNumber!, phoneOtp.Code, "Phone Verification");
+                await smsSender.SendOtpAsync(
+                    user.PhoneNumber!,
+                    phoneOtp.Code,
+                    "Phone Verification");
 
-                return Ok("Email verified successfully. Please check the application logs for your mobile verification OTP.");
+                logger.LogInformation(
+                    "Phone verification OTP generated and sent for user {UserId}.",
+                    user.Id);
+
+                return Ok(
+                    "Email verified successfully. Please check the application logs for your mobile verification OTP.");
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Phone verification OTP sending failed.");
+                logger.LogError(
+                    ex,
+                    "Phone verification OTP sending failed for user {UserId}.",
+                    user.Id);
 
-                return StatusCode(500, "Email verified, but mobile verification OTP could not be sent. Please request another OTP.");
+                return StatusCode(
+                    500,
+                    "Email verified, but mobile verification OTP could not be sent. Please request another OTP.");
             }
         }
 
@@ -200,7 +223,10 @@ namespace Shravan.API.Controllers
 
                 return BadRequest("Please verify both your email address and mobile number before login.");
 
-            var channel = request.OtpChannel.Trim();
+            var channel = request.OtpChannel?.Trim();
+
+            if (string.IsNullOrWhiteSpace(channel))
+                return BadRequest("OTP channel is required.");
 
             string destination;
             
@@ -223,13 +249,14 @@ namespace Shravan.API.Controllers
             if (string.IsNullOrWhiteSpace(destination))
                 return BadRequest("No verified destination available.");
 
-            // Generate login OTP using the selected Identity .
-            var otpResult = await otpService.GenerateOtpAsync(user.Id, "Login", channel);
-            var otp = otpResult.Code;
+            
 
 
             try
             {
+                // Generate login OTP using the selected Identity .
+                var otpResult = await otpService.GenerateOtpAsync(user.Id, "Login", channel);
+                var otp = otpResult.Code;
                 var sender = GetOtpSender(channel);
 
                 await sender.SendOtpAsync(destination, otp, "Login");

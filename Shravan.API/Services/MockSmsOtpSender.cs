@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 
 namespace Shravan.API.Services
 {
@@ -7,26 +6,36 @@ namespace Shravan.API.Services
     {
         private readonly ILogger<MockSmsOtpSender> logger;
         private readonly IWebHostEnvironment environment;
+        private readonly IConfiguration configuration;
 
-        public MockSmsOtpSender(ILogger<MockSmsOtpSender> logger, IWebHostEnvironment environment)
+        public MockSmsOtpSender(
+            ILogger<MockSmsOtpSender> logger,
+            IWebHostEnvironment environment,
+            IConfiguration configuration)
         {
             this.logger = logger;
             this.environment = environment;
+            this.configuration = configuration;
         }
 
         public string Channel => "Phone";
 
         public Task SendOtpAsync(string destination, string otpCode, string purpose)
         {
-            // Never simulate SMS delivery outside Development.
-            if (!environment.IsDevelopment())
-                throw new InvalidOperationException("Mock SMS sender is available only in Development.");
+            bool allowMockSmsInProduction =
+                configuration.GetValue<bool>("OtpSettings:AllowMockSmsInProduction");
 
-            logger.LogInformation("========== MOCK SMS OTP ==========");
-            logger.LogInformation("Purpose: {Purpose}", purpose);
-            logger.LogInformation("Mobile Number: {MobileNumber}", destination);
-            logger.LogInformation("OTP: {OtpCode}", otpCode);
-            logger.LogInformation("==================================");
+            if (!environment.IsDevelopment() && !allowMockSmsInProduction)
+            {
+                throw new InvalidOperationException(
+                    "Mock SMS sender is disabled outside Development.");
+            }
+
+            logger.LogWarning("========== MOCK SMS OTP (TEST ONLY) ==========");
+            logger.LogWarning("Purpose: {Purpose}", purpose);
+            logger.LogWarning("Mobile Number: {MobileNumber}", destination);
+            logger.LogWarning("OTP: {OtpCode}", otpCode);
+            logger.LogWarning("==============================================");
 
             return Task.CompletedTask;
         }

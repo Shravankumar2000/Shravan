@@ -193,15 +193,20 @@ app.UseAuthentication();
 
 app.UseAuthorization();
 
-app.UseStaticFiles(new StaticFileOptions 
+// Configure image storage directory.
+var imagesPath = Path.Combine(
+    app.Environment.ContentRootPath,
+    "Images");
+
+// Create the directory if it doesn't exist.
+Directory.CreateDirectory(imagesPath);
+
+// Serve images as static files.
+app.UseStaticFiles(new StaticFileOptions
 {
-
-    FileProvider = new PhysicalFileProvider (Path.Combine(Directory.GetCurrentDirectory(),"Images")),
+    FileProvider = new PhysicalFileProvider(imagesPath),
     RequestPath = "/Images"
-
 });
-
-app.UseRateLimiter();
 
 
 app.MapControllers();
